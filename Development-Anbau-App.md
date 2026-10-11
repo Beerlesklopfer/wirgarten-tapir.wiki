@@ -10,6 +10,8 @@
 
 ## Stand
 
+Details zu Meilensteinen, Arbeitspaketen und Abnahmen: [Roadmap](Development-Anbau-Roadmap).
+
 ```mermaid
 flowchart LR
     M0[M0 Fundament<br>App-Umschalter, Rechte, Paletten]:::done --> M1[M1 Stammdaten & Bedarf]:::done
