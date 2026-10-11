@@ -43,7 +43,7 @@ flowchart TB
         SER[serializers.py]
     end
     subgraph Services
-        SDS[ShareDemandService]
+        SDS[ShareDemandService<br>NumPy-Tensor]
         TI[FarmingTemplateImporter]
         STUBS[Stubs: PlantingScheduler, SeedDemandService,<br>CropRotationChecker, FieldStateService,<br>TaskGenerator, HarvestService, hearth/*]
     end
@@ -64,6 +64,24 @@ Datenmodell: [Datenmodell: Anbau](Development-Datenmodell-Anbau).
 
 `ShareDemandService.get_demand(start_date, end_date, cache, pickup_location_id, planning_basis)`
 liefert je Lieferwoche, Depot und Kultur eine Menge in der Ernteeinheit der Kultur.
+
+Gerechnet wird mit NumPy als Tensor-Kontraktion über die Achsen Woche w, Depot l, Produkt p
+und Kultur c:
+
+```
+D[w,l,c] = Σp  N[w,l,p] · f[w,p] · S[w,p,c] · k[w]        (np.einsum("wlp,wp,wpc,w->wlc"))
+```
+
+| Matrix | Inhalt | Methode |
+|---|---|---|
+| `N[w,l,p]` | gelieferte Anteile je Woche, Depot, Produkt | `build_share_matrix` |
+| `S[w,p,c]` | Anteilsinhalt: Menge der Kultur je Anteil | `build_content_matrix` |
+| `f[w,p]` | Kapazitätsfaktor (nur Grundlage `capacity`, sonst 1) | `build_capacity_matrix` |
+| `k[w]` | Sicherheitszuschlag × erwartete Joker | `build_week_factors` |
+
+Das Ergebnis ist ein `DemandTensor` (`services/demand_tensor.py`) mit sortierten
+Achsenbeschriftungen; `per_crop()` liefert `D[w,c]` für die Satzplanung, `to_entries()` die
+Zeilen für API und CSV. Die Ermittlung von `N` folgt den Regeln der Kommissionierliste:
 
 ```mermaid
 flowchart TD

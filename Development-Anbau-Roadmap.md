@@ -1,9 +1,10 @@
 # Roadmap Anbau-App
 
-> **Abstract:** Die Anbau-App entsteht in sieben Meilensteinen mit zusammen rund 44
+> **Abstract:** Die Anbau-App entsteht in sieben Meilensteinen mit zusammen rund 47
 > Personentagen. Jeder Meilenstein endet mit einer gemeinsamen Abnahme auf einer installierten
 > Paket-Instanz. M0 (App-Rahmen) und M1 (Stammdaten und Bedarf) sind umgesetzt und warten auf
-> die Abnahme. Danach folgt die Satzplanung (M2). Den größten Block bildet M3 mit Flächen,
+> die Abnahme. Danach folgt die Satzplanung (M2). Sie rechnet mit NumPy-Matrizen und bewertet jede
+> Frucht mit einer Risikomatrix. Den größten Block bildet M3 mit Flächen,
 > Fruchtfolge und der Visualisierung aus Hearth-Screens samt Beet-Editor. Aufgaben (M4) und
 > Ernte mit Waagen-API (M5) bauen darauf auf; mit dem Cockpit und dem Release (M6) ist das MVP
 > fertig. Ein Bewässerungs- bzw. SPS-Meilenstein ist bewusst nicht vorgesehen.
@@ -13,10 +14,10 @@
 ```mermaid
 flowchart LR
     M0["M0 Fundament<br>≈5 PT"]:::done --> M1["M1 Stammdaten & Bedarf<br>≈5 PT"]:::review
-    M1 --> M2["M2 Satzplanung & Saatgut<br>≈6 PT"]:::next
+    M1 --> M2["M2 Satzplanung, Risiko & Saatgut<br>≈8 PT"]:::next
     M2 --> M3["M3 Flächen, Fruchtfolge,<br>Hearth-Visualisierung<br>≈16 PT"]:::todo
     M3 --> M4["M4 Aufgaben & mobiles Feld<br>≈5 PT"]:::todo
-    M3 --> M5["M5 Ernte & Waagen-API<br>≈4 PT"]:::todo
+    M3 --> M5["M5 Ernte, Kalibrierung & Waagen-API<br>≈5 PT"]:::todo
     M4 --> M6["M6 Cockpit & Release<br>≈3 PT"]:::todo
     M5 --> M6
     classDef done fill:#cfe8c9,stroke:#267c1d
@@ -46,7 +47,7 @@ gantt
     M0 App-Rahmen, Rechte, Paletten        :done, m0, 0, 5d
     M1 Stammdaten und Bedarf               :active, m1, after m0, 5d
     section Planung
-    M2 Satzplanung und Saatgut             :m2, after m1, 6d
+    M2 Satzplanung, Risiko, Saatgut       :m2, after m1, 8d
     section Flächen
     M3 Modelle, Fruchtfolge, Hearth-Import :m3a, after m2, 5d
     M3 Anzeige und Overlay                 :m3b, after m3a, 3d
@@ -54,10 +55,56 @@ gantt
     M3 Flächenplan                         :m3d, after m3b, 2d
     section Feld
     M4 Aufgaben und mobiles Feld           :m4, after m3d, 5d
-    M5 Ernte und Waagen-API                :m5, after m3d, 4d
+    M5 Ernte, Kalibrierung, Waagen-API     :m5, after m3d, 5d
     section Abschluss
     M6 Cockpit und Release                 :m6, after m4, 3d
 ```
+
+## Rechenmodell
+
+Die Anbauplanung ist eine Verteilungsfrage. Gelöst wird sie mit NumPy-Matrizen auf gemeinsamen
+Achsen: Woche w, Depot l, Produkt p, Kultur c, Satz k und Beet b. Bedarf, Ertrag und Ernte sind
+Tensoren. Das Ganze ist eine Matrixfunktion über die Zeit, bewertet mit dem Risiko je Frucht.
+
+```mermaid
+flowchart LR
+    subgraph Bedarf
+        N["Anteile N[w,l,p]"] --> D["Bedarf D[w,l,c]"]
+        S["Anteilsinhalt S[w,p,c]"] --> D
+    end
+    subgraph Risiko["Risiko je Frucht"]
+        R["Risikomatrix<br>Faktor × Phase × Monat<br>P Eintritt, L Verlust"] --> H["Gefährdung h[w]"]
+        H --> PS["Erfolgswahrscheinlichkeit<br>p[w] = Π (1 − h[t])"]
+    end
+    subgraph Ertrag
+        A["Ernteprofil A[w,k]<br>Ertrag skalar zur Saat"] --> AE["erwarteter Ertrag<br>Ã = A · p"]
+        PS --> AE
+    end
+    D --> LP{"Verteilung<br>Ã·x ≥ D, x ≥ 0<br>min Überschuss + λ·CVaR"}
+    AE --> LP
+    LP --> X["Saatmenge x je Satz"]
+    X --> Plan["Anbauplan, Saatgut, Beete"]
+    Plan --> E["Ernte-Tensor H[w,b,c]<br>Ist"]
+    E -->|Kalibrierung| R
+```
+
+| Baustein | Formel | Meilenstein |
+|---|---|---|
+| Bedarf | `D[w,l,c] = Σp N[w,l,p] · f[w,p] · S[w,p,c] · k[w]` | M1 ✔ |
+| Ertrag eines Satzes | `x_k · A[w,k]`, linear in der Saatmenge | M2 |
+| Gefährdung | `h_c[w] = 1 − Π_f (1 − P_f[Phase, Monat] · L_f)` | M2 |
+| Erfolgswahrscheinlichkeit | `p_k[w] = Π_{t≤w} (1 − h_c[t])`, über die Zeit integriert | M2 |
+| Erwarteter Ertrag | `Ã[w,k] = A[w,k] · p_k[w]` | M2 |
+| Verteilung | min Überschuss + λ · CVaR(Unterdeckung) über Szenarien, linear (OR-Tools GLOP) | M2 |
+| Ernte | Tensor `H[w,b,c]` aus Erfassung und Waage | M5 |
+| Kalibrierung | Bayes-Update von P und L aus `H` gegen `Ã` | M5 |
+
+Die **Risikomatrix** gehört zu jeder Kultur, Sorten können sie abwandeln (z. B. eine resistente
+Sorte). Zeilen sind Risikofaktoren wie Frost, Hitze, Trockenheit, Starkregen, Schädlinge,
+Krankheit, Wildverbiss oder Arbeitsspitzen. Für jeden Faktor stehen je Kulturphase (Anzucht,
+Jungpflanze, Wachstum, Ernte) und Monat die Eintrittswahrscheinlichkeit und der Ertragsverlust.
+Aus Ertragsprofil und Erfolgswahrscheinlichkeit ergibt sich für jeden Satz ein erwarteter Ertrag
+mit Band. Mehrere kleine Sätze streuen das Risiko; die Optimierung findet das selbst.
 
 ## M0 – Fundament und App-Rahmen (≈5 PT) · umgesetzt
 
@@ -88,28 +135,42 @@ gantt
 - Der Wochenbedarf je Kultur und Depot ist mit Ackervielfalt-Daten plausibel.
 - Der CSV-Export funktioniert.
 
-## M2 – Satzplanung und Saatgut (≈6 PT) · als Nächstes
+## M2 – Satzplanung, Risiko und Saatgut (≈8 PT) · als Nächstes
 
 | AP | Inhalt |
 |---|---|
 | 2.1 | Modelle Satz (`Planting`) und Saatgutposten (`SeedLot`) |
-| 2.2 | `PlantingScheduler`: rechnet vom Erntebeginn zurück auf Pflanz- und Saattermin. Pflanzen = Bedarf / Ertrag × (1 + Ausfall); daraus die Beetmeter. Satzfolge-Generator für Erntefenster und Lagerkulturen |
+| 2.2 | `PlantingScheduler` als lineares Verteilungsmodell: Der Ertrag ist skalar zur Saatmenge x eines Satzes, die Profilmatrix A verteilt ihn auf die Erntewochen, gesucht ist x mit A·x ≥ Bedarf. LP mit OR-Tools GLOP; daraus Termine, Pflanzen, Beetmeter |
 | 2.3 | Seite „Anbauplan“: Jahreszeitleiste, Satz-Assistent mit Vorschau, Überdeckung Bedarf gegen Ernte |
 | 2.4 | `SeedDemandService` (Korn bzw. Gramm über TKG und Keimrate, minus Lager) und Seite „Saatgut“ mit Bestellliste je Lieferant |
 | 2.5 | Planübertrag ins Folgejahr |
+| 2.6 | Risikomatrix je Frucht (Faktor × Phase × Monat), `CropRiskService`: Erfolgswahrscheinlichkeit über die Zeit integriert, erwarteter Ertrag und Ertragsband, Szenarien für die risikobewusste Planung |
 
 **Abnahme:**
 - Für drei Kulturen entstehen aus dem Bedarf automatisch Sätze.
 - Die Saatgutliste ist von Hand nachgerechnet.
+- Zu jedem Satz werden Erfolgswahrscheinlichkeit und Ertragsband angezeigt; eine Kultur mit
+  hohem Frostrisiko bekommt automatisch mehr bzw. spätere Sätze.
+
+Rechenprinzip: Satzplanung ist eine Verteilungsfrage. Sie wird mit NumPy und Matrizen gelöst,
+auf denselben Achsen wie der Bedarf.
 
 ```mermaid
 flowchart LR
-    D[Bedarf je Woche<br>M1] --> W[Erntefenster]
-    W --> S[Satzfolge]
-    S --> P[je Satz: Saat-, Pflanz-,<br>Erntetermine, Pflanzen, Beetmeter]
-    P --> SD[Saatgutbedarf<br>minus Lager]
-    SD --> B[Bestellliste je Lieferant]
+    D["Bedarf D[w,c]<br>DemandTensor.per_crop()"] --> LP
+    A["Profilmatrix A[w,k]<br>Ertrag je Einheit Saat<br>verteilt auf Erntewochen"] --> LP
+    LP{"min Überschuss + Strafkosten<br>unter A·x ≥ D, x ≥ 0<br>OR-Tools GLOP"} --> X["Saatmenge x_k je Satz"]
+    X --> P["je Satz: Saat-, Pflanz-,<br>Erntetermine, Pflanzen, Beetmeter"]
+    X --> C["Deckung A·x − D<br>Seite Anbauplan"]
+    P --> SD["Saatgutbedarf<br>minus Lager"]
+    SD --> B["Bestellliste je Lieferant"]
 ```
+
+Weil der Ertrag skalar zur Saat ist, bleibt das Modell linear: Doppelte Saat bringt den
+doppelten Ertrag. Jede Spalte k von A ist ein möglicher Satz, zum Beispiel einer pro
+Saatwoche. Die Zeilen sind die Lieferwochen, und ein Eintrag gibt an, wie viel eine Einheit
+Saat in dieser Woche erntet: Ertrag je Pflanze × Keimrate × (1 − Ausfall), verteilt auf die
+Erntedauer.
 
 ## M3 – Flächen, Fruchtfolge und Hearth-Visualisierung (≈16 PT)
 
@@ -153,13 +214,14 @@ flowchart TB
 **Abnahme:** Auf dem Handy wird eine Aufgabe am Beet erledigt; sie ist danach im Plan und im
 Cockpit sichtbar.
 
-## M5 – Ernte und Waagen-API (≈4 PT)
+## M5 – Ernte, Kalibrierung und Waagen-API (≈5 PT)
 
 | AP | Inhalt |
 |---|---|
 | 5.1 | Ernteeintrag und API-Schlüssel der Waage; manuelle Erfassung |
 | 5.2 | Waagen-API, schnittstellengleich zum Micro Farm Planner: `GET api/public/records/inHarvest/<KW>-<Jahr>`, `POST api/public/harvests`, Header `X-API-Key` |
-| 5.3 | `HarvestService` (Ist gegen Plan gegen Bedarf), Seite „Ernte“, Erntefortschritt im Hearth-Screen |
+| 5.3 | `HarvestService` mit Ernte-Tensor H (Ist gegen Plan gegen Bedarf), Seite „Ernte“, Erntefortschritt im Hearth-Screen |
+| 5.4 | Kalibrierung: Die Risikomatrix lernt aus den Ernten (Bayes-Update der Wahrscheinlichkeiten und Verluste je Kultur) |
 
 **Abnahme:** `curl` mit API-Schlüssel nach der Doku des Micro Farm Planners funktioniert
 unverändert.
