@@ -25,9 +25,9 @@ flowchart LR
 |---|---|---|---|
 | Übersicht | Cockpit | Startseite der Anbau-App | ja (noch einfach) |
 | Planung | [Anteilsinhalt & Bedarf](Handbuch-Anbau-Bedarf) | Festlegen, was in einem Anteil steckt; Bedarf je Woche ansehen und exportieren | ja |
-| Planung | Anbauplan, Saatgut | Sätze planen, Saatgut bestellen | später |
+| Planung | Anbauplan, Saatgut | Sätze im Gantt-Diagramm planen und verschieben, Saatgut bestellen | später |
 | Flächen | Flächenplan, Visualisierung | Beete belegen, Acker-Grafik | später |
-| Feld | Aufgaben, Feld (mobil), Ernte | Arbeiten abhaken, Ernte erfassen | später |
+| Feld | Aufgaben, Feld (mobil), Ernte | Aufträge für Helfer als Kanban-Board (Offen → In Arbeit → Erledigt), Ernte erfassen | später |
 | Stammdaten | [Kulturen & Familien](Handbuch-Anbau-Stammdaten) | Gemüsearten, Sorten und Pflanzenfamilien pflegen | ja |
 
 Seiten, die noch nicht fertig sind, zeigen den Hinweis „In Arbeit“ mit dem geplanten

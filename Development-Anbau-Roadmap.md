@@ -106,6 +106,43 @@ Jungpflanze, Wachstum, Ernte) und Monat die Eintrittswahrscheinlichkeit und der 
 Aus Ertragsprofil und Erfolgswahrscheinlichkeit ergibt sich für jeden Satz ein erwarteter Ertrag
 mit Band. Mehrere kleine Sätze streuen das Risiko; die Optimierung findet das selbst.
 
+### So soll der Anbauplan aussehen (Gantt)
+
+```mermaid
+gantt
+    title Anbauplan (Beispiel Möhre und Salat)
+    dateFormat YYYY-MM-DD
+    axisFormat KW %V
+    section Möhre Satz 1
+    Direktsaat und Wachstum :m1g, 2027-03-22, 70d
+    Ernte                   :crit, m1e, after m1g, 21d
+    section Möhre Satz 2
+    Direktsaat und Wachstum :m2g, 2027-04-19, 70d
+    Ernte                   :crit, m2e, after m2g, 21d
+    section Salat Satz 1
+    Anzucht                 :s1a, 2027-03-01, 28d
+    Pflanzung und Wachstum  :s1g, after s1a, 42d
+    Ernte                   :crit, s1e, after s1g, 14d
+```
+
+### So soll die Auftragsliste für Helfer aussehen (Kanban)
+
+```mermaid
+flowchart LR
+    subgraph Offen
+        T1["Möhren hacken<br>Beet 3 · Di"]
+        T2["Salat pflanzen<br>Beet 7 · Mi"]
+    end
+    subgraph InArbeit["In Arbeit"]
+        T3["Kartoffeln häufeln<br>Feld 2 · Anna"]
+    end
+    subgraph Erledigt
+        T4["Radieschen ernten<br>Beet 1 · 45 min"]
+    end
+    Offen -->|übernehmen| InArbeit
+    InArbeit -->|fertig melden| Erledigt
+```
+
 ## M0 – Fundament und App-Rahmen (≈5 PT) · umgesetzt
 
 | AP | Inhalt | Stand |
@@ -141,7 +178,7 @@ mit Band. Mehrere kleine Sätze streuen das Risiko; die Optimierung findet das s
 |---|---|
 | 2.1 | Modelle Satz (`Planting`) und Saatgutposten (`SeedLot`) |
 | 2.2 | `PlantingScheduler` als lineares Verteilungsmodell: Der Ertrag ist skalar zur Saatmenge x eines Satzes, die Profilmatrix A verteilt ihn auf die Erntewochen, gesucht ist x mit A·x ≥ Bedarf. LP mit OR-Tools GLOP; daraus Termine, Pflanzen, Beetmeter |
-| 2.3 | Seite „Anbauplan“: Jahreszeitleiste, Satz-Assistent mit Vorschau, Überdeckung Bedarf gegen Ernte |
+| 2.3 | Seite „Anbauplan“ als **Gantt-Chart**: je Satz ein Balken mit Phasen (Anzucht, Pflanzung, Wachstum, Ernte), Termine per Drag verschieben, darunter Deckung und Ertragsband; Satz-Assistent mit Vorschau |
 | 2.4 | `SeedDemandService` (Korn bzw. Gramm über TKG und Keimrate, minus Lager) und Seite „Saatgut“ mit Bestellliste je Lieferant |
 | 2.5 | Planübertrag ins Folgejahr |
 | 2.6 | Risikomatrix je Frucht (Faktor × Phase × Monat), `CropRiskService`: Erfolgswahrscheinlichkeit über die Zeit integriert, erwarteter Ertrag und Ertragsband, Szenarien für die risikobewusste Planung |
@@ -208,7 +245,7 @@ flowchart TB
 | AP | Inhalt |
 |---|---|
 | 4.1 | Aufgabentyp und Aufgabe; `TaskGenerator` erzeugt Saat-, Pflanz- und Ernteaufgaben aus den Sätzen (idempotent) |
-| 4.2 | Seite „Aufgaben“: Kalender und Liste, Zuweisung |
+| 4.2 | Seite „Aufgaben“ als **Kanban-Board** für Helfer: Offen → In Arbeit → Erledigt, Drag & Drop, Helfer übernehmen freigegebene Aufträge selbst; Kalenderansicht für die Planung |
 | 4.3 | Mobile Seite „Feld“: „Heute“ abhaken, Zeit erfassen, Beet antippen im Hearth-Ausschnitt |
 
 **Abnahme:** Auf dem Handy wird eine Aufgabe am Beet erledigt; sie ist danach im Plan und im
