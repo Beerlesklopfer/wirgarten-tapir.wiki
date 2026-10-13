@@ -159,7 +159,9 @@ sudo editor /etc/tapir/bareos.env
 | `BAREOS_JOBDEFS` | `DefaultJob` | JobDefs mit Zeitplan, Pools, Storage und Messages; `none`, wenn der Director keine passenden JobDefs hat (z. B. onesimus-dird ohne `DefaultJob`): dann bekommen die Jobs `Type`, `Level`, `Messages` selbst und brauchen `BAREOS_POOL` und `BAREOS_STORAGE` |
 | `BAREOS_MESSAGES` | `Standard` | Messages-Ressource bei `BAREOS_JOBDEFS=none` |
 | `BAREOS_SCHEDULE` | – (aus JobDefs) | eigener Zeitplan, z. B. `WeeklyCycle` |
-| `BAREOS_POOL` | – (aus JobDefs) | eigener Pool |
+| `BAREOS_POOL` | `Tapir` | Pool der Tapir-Jobs (für alle Stufen) |
+| `BAREOS_POOL_CREATE` | `yes` | den Pool mit erzeugen (`pool/<pool>.conf`); `no`: vorhandenen Pool `BAREOS_POOL` nutzen, bei leerem `BAREOS_POOL` den der JobDefs |
+| `BAREOS_POOL_LABEL`, `BAREOS_POOL_VOLUME_BYTES`, `BAREOS_POOL_VOLUMES`, `BAREOS_POOL_RETENTION` | `Tapir-`, `50 g`, `100`, `6 months` | Volumes des erzeugten Pools |
 | `BAREOS_STORAGE` | – (aus JobDefs) | eigenes Storage |
 | `BAREOS_SIGNATURE` | `XXH128` | Prüfsumme; Bareos älter als 22 braucht `MD5` |
 | `BAREOS_CONFIG_DIR` | – | Director auf diesem Rechner: dort pflegt `tapir-instance` die Jobs selbst |
@@ -183,6 +185,7 @@ liest, und seiner Zieldatei:
 |---|---|
 | `# [bareos-fd]  File: /etc/bareos/bareos-fd.d/director/bareos-dir.conf` | auf dem Tapir-Server; nur als Kommentar gezeigt, das Paket hat die Datei angelegt (mit Prüfung „found“/„NOT FOUND“) |
 | `# [bareos-dir]  File: /etc/bareos/bareos-dir.d/client/forgeiec-fd.conf` | auf dem Director-Rechner: der Client |
+| `# [bareos-dir]  File: /etc/bareos/bareos-dir.d/pool/Tapir.conf` | auf dem Director-Rechner: eigener Pool der Tapir-Sicherungen |
 | `# [bareos-dir]  File: /etc/bareos/bareos-dir.d/job/tapir-ackervielfalt.conf` | auf dem Director-Rechner: FileSet und Job einer Instanz |
  Man
 kann die Teile so verteilen oder die ganze Datei in eine einzige `*.conf` legen; Bareos überliest
