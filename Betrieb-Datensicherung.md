@@ -151,7 +151,7 @@ sudo editor /etc/tapir/bareos.env
 
 | Variable | Vorgabe | Bedeutung |
 |---|---|---|
-| `BAREOS_CLIENT` | `<kurzer Hostname, klein>-fd` | Name des Clients im Director |
+| `BAREOS_CLIENT` | Name aus `bareos-fd.d/client/*.conf`, sonst `<kurzer Hostname, klein>-fd` | Name des Clients im Director |
 | `BAREOS_CLIENT_ADDRESS` | `hostname -f`, ohne Domain die Domain der ersten Instanz | Adresse, unter der der Director den Server erreicht, z. B. `forgeiec.io` |
 | `BAREOS_DIRECTOR` | der einzige Director in `bareos-fd.d/director/`, der kein Monitor ist, sonst `bareos-dir` | Name des Directors in `bareos-fd.d/director/`; dessen Passwort kommt in den Client |
 | `BAREOS_PASSIVE` | `yes` | passiver Client (Director im Heimnetz), `no` für einen Director, den der Server erreichen kann |
