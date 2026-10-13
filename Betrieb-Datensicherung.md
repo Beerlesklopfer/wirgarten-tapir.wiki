@@ -85,7 +85,8 @@ Director {
 Passwort aus dieser Datei kommt in den Client-Eintrag des Directors; es gehört nicht in Tickets
 oder Chats.
 
-Auf dem Director der passende Client (`/etc/bareos/bareos-dir.d/client/forgeiec-fd.conf`):
+Auf dem Director der passende Client (`/etc/bareos/bareos-dir.d/client/forgeiec-fd.conf`). Ihn
+erzeugt `tapir-instance bareos --all` mit, samt Passwort aus der Datei oben (Schritt 3):
 
 ```
 Client {
@@ -151,6 +152,10 @@ sudo editor /etc/tapir/bareos.env
 | Variable | Vorgabe | Bedeutung |
 |---|---|---|
 | `BAREOS_CLIENT` | `<kurzer Hostname>-fd` | Name des Clients im Director |
+| `BAREOS_CLIENT_ADDRESS` | `hostname -f` | Adresse, unter der der Director den Server erreicht, z. B. `forgeiec.io` |
+| `BAREOS_DIRECTOR` | `bareos-dir` | Name des Directors in `bareos-fd.d/director/`; dessen Passwort kommt in den Client |
+| `BAREOS_PASSIVE` | `yes` | passiver Client (Director im Heimnetz), `no` für einen Director, den der Server erreichen kann |
+| `BAREOS_FD_CONFIG` | `/etc/bareos/bareos-fd.d` | Konfiguration des File Daemon auf dem Server |
 | `BAREOS_JOBDEFS` | `DefaultJob` | JobDefs mit Zeitplan, Pools, Storage und Messages |
 | `BAREOS_SCHEDULE` | – (aus JobDefs) | eigener Zeitplan, z. B. `WeeklyCycle` |
 | `BAREOS_POOL` | – (aus JobDefs) | eigener Pool |
@@ -164,12 +169,14 @@ sudo editor /etc/tapir/bareos.env
 **Director auf einem anderen Rechner:** die Konfiguration erzeugen und dorthin kopieren.
 
 ```sh
-sudo tapir-instance bareos --all > tapir-bareos.conf     # alle Instanzen und tapir-shared
-sudo tapir-instance bareos ackervielfalt                 # nur eine Instanz
+sudo sh -c 'umask 077; tapir-instance bareos --all > /root/tapir-bareos.conf'   # Client, tapir-shared, alle Instanzen
+sudo tapir-instance bareos ackervielfalt                                       # nur FileSet und Job einer Instanz
 ```
 
-Auf dem Director den Inhalt in `bareos-dir.d/fileset/` und `bareos-dir.d/job/` ablegen (oder als
-eine Datei z. B. `bareos-dir.d/job/tapir-forgeiec.conf`), prüfen und neu laden:
+`--all` (und `--shared`) enthält den **Client** mit dem Passwort des File Daemon, die Datei deshalb
+nur für root lesbar ablegen und nach dem Kopieren löschen. Auf dem Director als eine Datei
+ablegen, z. B. `bareos-dir.d/job/tapir-forgeiec.conf` (Bareos liest jede `*.conf` unter
+`bareos-dir.d/*/`), prüfen und neu laden:
 
 ```sh
 sudo -u bareos bareos-dir -t && echo reload | sudo bconsole
@@ -180,6 +187,10 @@ sudo -u bareos bareos-dir -t && echo reload | sudo bconsole
 ```sh
 sudo tapir-instance bareos --all --write /etc/bareos/bareos-dir.d
 ```
+
+`--write` legt `client/<client>.conf`, `fileset/tapir-*.conf` und `job/tapir-*.conf` an (Rechte
+`0640`, Gruppe `bareos`). Einen Client gleichen Namens, den der Director schon aus einer anderen
+Datei kennt (z. B. `bareos-fd` aus dem Paket), lässt es stehen.
 
 Mit `BAREOS_CONFIG_DIR=/etc/bareos/bareos-dir.d` in `bareos.env` geschieht das danach von selbst:
 `create` und `adopt` legen `tapir-<name>` an (und einmalig `tapir-shared`), `remove` löscht den
@@ -204,7 +215,21 @@ sudo ls -l /var/backups/tapir/ackervielfalt/
 
 ## Erzeugte Konfiguration
 
-Beispiel für die Instanz `ackervielfalt` mit `BAREOS_CLIENT=forgeiec-fd`:
+Client (Teil von `--shared` und `--all`) mit `BAREOS_CLIENT=forgeiec-fd` und
+`BAREOS_CLIENT_ADDRESS=forgeiec.io`:
+
+```
+# Written by tapir-instance bareos - Client forgeiec-fd (forgeiec.io), contains the password of the file daemon
+Client {
+  Name = "forgeiec-fd"
+  Description = "Tapir server forgeiec.io"
+  Address = "forgeiec.io"
+  Password = "<aus /etc/bareos/bareos-fd.d/director/bareos-dir.conf>"
+  Passive = yes
+}
+```
+
+FileSet und Job der Instanz `ackervielfalt`:
 
 ```
 # Written by tapir-instance bareos - Tapir ackervielfalt (https://ackervielfalt.forgeiec.io): database, Keycloak realm, files
