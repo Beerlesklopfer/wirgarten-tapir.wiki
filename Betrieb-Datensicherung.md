@@ -173,6 +173,11 @@ sudo sh -c 'umask 077; tapir-instance bareos --all > /root/tapir-bareos.conf'   
 sudo tapir-instance bareos ackervielfalt                                       # nur FileSet und Job einer Instanz
 ```
 
+Die Datei beginnt mit einer **Anleitung in Kommentaren**: was im File Daemon auf dem Server für
+den Director stehen muss (mit Prüfung, ob die Datei da ist), wohin die Datei auf dem Director
+gehört, welche Rechte sie braucht und wie man testet. Bareos überliest die Kommentare; die Datei
+lässt sich unverändert einfügen.
+
 `--all` (und `--shared`) enthält den **Client** mit dem Passwort des File Daemon, die Datei deshalb
 nur für root lesbar ablegen und nach dem Kopieren löschen. Auf dem Director als eine Datei
 ablegen, z. B. `bareos-dir.d/job/tapir-forgeiec.conf` (Bareos liest jede `*.conf` unter
