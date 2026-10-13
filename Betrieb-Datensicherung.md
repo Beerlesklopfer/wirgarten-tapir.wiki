@@ -156,7 +156,8 @@ sudo editor /etc/tapir/bareos.env
 | `BAREOS_DIRECTOR` | der einzige Director in `bareos-fd.d/director/`, der kein Monitor ist, sonst `bareos-dir` | Name des Directors in `bareos-fd.d/director/`; dessen Passwort kommt in den Client |
 | `BAREOS_PASSIVE` | `yes` | passiver Client (Director im Heimnetz), `no` für einen Director, den der Server erreichen kann |
 | `BAREOS_FD_CONFIG` | `/etc/bareos/bareos-fd.d` | Konfiguration des File Daemon auf dem Server |
-| `BAREOS_JOBDEFS` | `DefaultJob` | JobDefs mit Zeitplan, Pools, Storage und Messages |
+| `BAREOS_JOBDEFS` | `DefaultJob` | JobDefs mit Zeitplan, Pools, Storage und Messages; `none`, wenn der Director keine passenden JobDefs hat (z. B. onesimus-dird ohne `DefaultJob`): dann bekommen die Jobs `Type`, `Level`, `Messages` selbst und brauchen `BAREOS_POOL` und `BAREOS_STORAGE` |
+| `BAREOS_MESSAGES` | `Standard` | Messages-Ressource bei `BAREOS_JOBDEFS=none` |
 | `BAREOS_SCHEDULE` | – (aus JobDefs) | eigener Zeitplan, z. B. `WeeklyCycle` |
 | `BAREOS_POOL` | – (aus JobDefs) | eigener Pool |
 | `BAREOS_STORAGE` | – (aus JobDefs) | eigenes Storage |
